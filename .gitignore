@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Environment & Secrets
+.env
+*.local
+
+# Storage & Large Artifacts (keep folder structure via .gitkeep)
+uploads/*
+!uploads/.gitkeep
+!uploads/**/.gitkeep
+processed/*
+!processed/.gitkeep
+!processed/**/.gitkeep
+datasets/*
+!datasets/.gitkeep
+model_weights/*.pt
+model_weights/*.onnx
+model_weights/*.engine
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

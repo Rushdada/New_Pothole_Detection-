@@ -1,61 +1,104 @@
-# New_Pothole_Detection-
-live pothole detection system
+# AI-Powered Live Pothole Detection & Road Monitoring System
 
-# 🚧 Live Pothole Detection System
+A full-stack, production-oriented road monitoring platform built with **YOLO11n**, **FastAPI**, **PostgreSQL**, **SQLAlchemy + Alembic**, **React.js**, **Tailwind CSS**, **Recharts**, and **Leaflet / OpenStreetMap**.
 
-## 📌 Project Description
+## Implemented Modules
 
-The **Live Pothole Detection System** is an AI-powered road monitoring solution designed to automatically detect potholes on roads using real-time computer vision and deep learning techniques. The system uses the **YOLO11n object detection model** to identify potholes from live camera feeds and uploaded images or videos.
+- **Authentication & RBAC**: Argon2 password hashing, JWT tokens (`Remember Me`), email verification, forgot/reset password, and backend-enforced `admin` / `user` role checks.
+- **Dashboards**: Role-scoped User & Admin dashboards with live PostgreSQL statistics, Recharts visualizations, user management, detection record management, audit activity logs, and system settings.
+- **Individual Image Detection (`/detect/image`)**: Drag-and-drop JPG/JPEG/PNG inference via YOLO11n, side-by-side original & annotated views, severity classification (`High`/`Medium`/`Low`), processing latency, and annotated image download.
+- **Video Detection (`/detect/video`)**: Frame-by-frame MP4/AVI/MOV processing with IoU/centroid pothole tracking (`PotholeTracker`) to eliminate duplicate records across consecutive frames, live progress polling, and annotated MP4 export.
+- **Live Camera & Real GPS (`/detect/live`)**: Webcam/mobile camera inference with real-time bounding-box overlay, live browser geolocation (or optional NMEA serial GPS via `GPS_SERIAL_PORT`), and explicit GPS-unavailable warnings without fabricated coordinates.
+- **Interactive Map & History (`/map`, `/history`)**: Leaflet + OpenStreetMap markers colored by severity, popups with snapshots and telemetry, severity/date/location search filters, and authenticated media downloads.
+- **Dataset Management & Versioned Models (`/admin/datasets`)**: Admin-only ZIP & single-image YOLO dataset upload, `images/{train,val,test}` + `labels/{train,val,test}` + `data.yaml` validation without auto-retraining, plus a separate manual version-controlled training & activation module.
+- **Analytics, Reports & Notifications (`/analytics`, `/notifications`)**: Trend charts, CSV & ReportLab PDF report exports, deduplicated alerts, and admin announcements.
 
-The primary objective of this project is to improve road safety, reduce vehicle damage, and support faster road maintenance by identifying potholes and recording their geographical locations using GPS technology.
+## Directory Structure
 
-When a pothole is detected, the system captures relevant information, including its location coordinates (latitude and longitude), detection confidence, and severity level. This information is stored in a database and can be accessed through an interactive monitoring interface.
+```text
+new_pothole/
+├── frontend/               # React + Vite + Tailwind CSS + Leaflet + Recharts
+├── backend/
+│   ├── app/
+│   │   ├── ai/             # YOLO11n detector, video tracker & severity classifier
+│   │   ├── middleware/     # JWT & RBAC dependencies
+│   │   ├── models/         # 11 SQLAlchemy ORM tables
+│   │   ├── routes/         # FastAPI REST endpoints
+│   │   ├── schemas/        # Pydantic v2 validation schemas
+│   │   ├── services/       # Aggregations, datasets, GPS, notifications, activity
+│   │   └── storage/        # Path-traversal & upload-size guards
+│   ├── migrations/         # Alembic PostgreSQL migrations
+│   └── tests/              # Pytest verification suite
+├── datasets/               # Extracted versioned YOLO datasets
+├── model_weights/          # Place your trained YOLO11n weights here (e.g. best.pt)
+├── uploads/                # Uploaded images & videos
+├── processed/              # Annotated images, videos & reports
+├── alembic.ini
+├── docker-compose.yml
+├── requirements.txt
+└── .env.example
+```
 
-The system aims to help commuters, road authorities, and maintenance teams monitor road conditions, identify damaged road sections, and take timely corrective actions.
+## Placing Your Trained YOLO11n Model
 
-## 🎯 Project Objectives
+Copy your trained YOLO11n weights file (for example `best.pt`) to:
 
-- Detect potholes automatically using AI and deep learning.
-- Perform real-time pothole detection through camera input.
-- Support pothole detection from uploaded images and videos.
-- Capture geographical coordinates using GPS integration.
-- Classify detected potholes based on severity levels.
-- Store pothole detection records in a database.
-- Provide road monitoring and visualization capabilities.
-- Generate alerts to support timely road maintenance.
+```text
+model_weights/best.pt
+```
 
-## 💡 Key Features
+Or update `MODEL_WEIGHTS_PATH` in `.env` (or register & activate a model version in **Dataset Management -> Optional Model Training & Version Control**).
 
-- **Real-Time Detection:** Detect potholes using the YOLO11n object detection model.
-- **Image & Video Detection:** Analyze uploaded images and videos.
-- **GPS Integration:** Capture the geographical location of detected potholes.
-- **Severity Classification:** Categorize potholes based on their severity.
-- **Database Management:** Store and manage pothole detection records.
-- **Interactive Monitoring:** Visualize detected potholes and their locations.
-- **Road Safety Monitoring:** Help identify damaged roads and support maintenance planning.
+## Local Development Setup
 
-## 🛠️ Technology Stack
+### 1. Environment Configuration
+```powershell
+copy .env.example .env
+```
+Update `DATABASE_URL` and replace `JWT_SECRET_KEY` with a strong random secret before production use.
 
-- **Programming Language:** Python
-- **Deep Learning:** YOLO11n
-- **Computer Vision:** OpenCV
-- **Backend Framework:** FastAPI
-- **Database:** PostgreSQL
-- **ORM:** SQLAlchemy
-- **Database Migration:** Alembic
-- **Frontend:** React.js
-- **GPS Integration:** GPS Module
-- **Development Tools:** VS Code, Git, GitHub
+### 2. Backend & PostgreSQL
+```powershell
+python -m venv .venv --system-site-packages
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 
-## 🌍 Expected Impact
+# Apply all 11 PostgreSQL tables via Alembic
+alembic upgrade head
 
-This project aims to contribute to smarter transportation infrastructure by automating road damage detection and helping authorities identify pothole locations efficiently. It can reduce manual road inspections, improve maintenance response times, and contribute to safer and more reliable transportation systems.
+# Create an initial Admin account
+python -m backend.app.utils.seed_admin --email admin@roadguard.com --password ChangeMe123!
 
-## 🚀 Future Scope
+# Start FastAPI backend
+uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
+```
 
-- Integration with Google Maps or OpenStreetMap.
-- Automated SMS and email notifications.
-- AI-based pothole size and depth estimation.
-- Advanced road condition analysis.
-- Mobile application integration.
-- Historical road damage analysis and predictive maintenance.
+### 3. Frontend (Requires Node.js 18+)
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+### 4. Docker Compose Deployment
+```powershell
+docker compose up --build
+```
+
+## Database Backup & Restore (PostgreSQL)
+
+Create a compressed backup:
+```powershell
+pg_dump -U postgres -h localhost -F c -b -v -f pothole_monitoring_backup.dump pothole_monitoring
+```
+
+Restore from backup:
+```powershell
+pg_restore -U postgres -h localhost -d pothole_monitoring -c -v pothole_monitoring_backup.dump
+```
+
+## Running Tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest backend\tests -v
+```
